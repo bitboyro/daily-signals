@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "description": "Existing Java validation targets exposed by ci/test-driver. Each suite mirrors one CI job. Discovery resolves the job's Surefire selector against the revision's compiled tests, emits one target per module as <module>:<id>, and refuses the inventory (complete: false) when a job's command no longer contains the listed evidence. 'all' means every test Surefire runs in that job's environment.",
+  "profiles": {
+    "pg17": {
+      "engine": "postgres",
+      "version": "17",
+      "image": "postgres:17.6-alpine"
+    },
+    "keycloak26": {
+      "engine": "keycloak",
+      "version": "26.4.7",
+      "image": "quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007",
+      "realm": "bitboy-internal"
+    }
+  },
+  "suites": [
+    {
+      "id": "java-unit",
+      "workflow": ".github/workflows/java.yml",
+      "job": "java-unit",
+      "all": true,
+      "evidence": ["mvn -B -ntp verify"],
+      "aliases": [".github/workflows/java.yml#java-unit-matrix (java 21)", ".github/workflows/release.yml (mvn -B -ntp verify)"]
+    },
+    {
+      "id": "java-unit-matrix-jdk25",
+      "workflow": ".github/workflows/java.yml",
+      "job": "java-unit-matrix",
+      "all": true,
+      "jdk": "25",
+      "evidence": ["java: ['21', '25']", "mvn -B -ntp verify"]
+    },
+    {
+      "id": "oidc-integration",
+      "kind": "batch",
+      "workflow": ".github/workflows/java.yml",
+      "job": "oidc-integration",
+      "profile": "keycloak26",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "KeycloakOidcIntegrationTest"}],
+      "evidence": ["quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007"]
+    },
+    {
+      "id": "schedule-test",
+      "workflow": ".github/workflows/java.yml",
+      "job": "schedule-test",
+      "steps": [{"modules": ["radio-edition", "radio-ingestion"], "am": true,
+                 "tests": "ScheduledEditionClockTest,RetryStormProtectionTest,FetchSchedulePropertiesTest,DailyFetchSchedulerTest"}]
+    },
+    {
+      "id": "api-contract",
+      "workflow": ".github/workflows/java.yml",
+      "job": "api-contract",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "FetchScheduleContractTest,EditionCatalogContractTest"}]
+    },
+    {
+      "id": "feed-contract",
+      "workflow": ".github/workflows/java.yml",
+      "job": "feed-contract",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "PodcastFeedContractTest"}]
+    },
+    {
+      "id": "edition-property",
+      "workflow": ".github/workflows/java.yml",
+      "job": "edition-property",
+      "steps": [{"modules": ["radio-editorial"], "am": true, "tests": "CandidateOrderingPropertyTest"}]
+    },
+    {
+      "id": "parser-fuzz",
+      "workflow": ".github/workflows/java.yml",
+      "job": "parser-fuzz",
+      "steps": [{"modules": ["radio-ingestion"], "am": false, "tests": "SourceParserFuzzCorpusTest"}]
+    },
+    {
+      "id": "fetch-integration",
+      "workflow": ".github/workflows/java.yml",
+      "job": "fetch-integration",
+      "steps": [{"modules": ["radio-ingestion"], "am": true, "tests": "HttpFeedFetcherIntegrationTest"}]
+    },
+    {
+      "id": "provider-chaos",
+      "workflow": ".github/workflows/java.yml",
+      "job": "provider-chaos",
+      "steps": [
+        {"modules": ["radio-ingestion"], "am": false, "tests": "ProviderRecoveryPolicyTest"},
+        {"modules": ["radio-edition"], "am": true, "tests": "RetryStormProtectionTest"}
+      ]
+    },
+    {
+      "id": "observability-contract",
+      "workflow": ".github/workflows/java.yml",
+      "job": "observability-contract",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "OperationalEndpointsContractTest,StructuredLogContractTest"}]
+    },
+    {
+      "id": "voice-contract",
+      "workflow": ".github/workflows/java.yml",
+      "job": "voice-contract",
+      "steps": [{"modules": ["radio-edition"], "am": true, "tests": "FixtureVoiceProviderTest"}]
+    },
+    {
+      "id": "object-integration",
+      "workflow": ".github/workflows/java.yml",
+      "job": "object-integration",
+      "steps": [{"modules": ["radio-edition"], "am": true, "tests": "LocalS3ObjectAdapterTest"}]
+    },
+    {
+      "id": "storage-chaos",
+      "workflow": ".github/workflows/java.yml",
+      "job": "storage-chaos",
+      "steps": [{"modules": ["radio-edition"], "am": true, "tests": "ObjectStoreTimeoutRecoveryTest"}]
+    },
+    {
+      "id": "publish-integration",
+      "workflow": ".github/workflows/java.yml",
+      "job": "publish-integration",
+      "steps": [{"modules": ["radio-edition"], "am": true, "tests": "PublishOutboxTest,PublicationConsumerTest"}]
+    },
+    {
+      "id": "postgres-reference",
+      "workflow": ".github/workflows/java.yml",
+      "job": "postgres-reference",
+      "profile": "pg17",
+      "steps": [{"modules": ["radio-api"], "am": true, "all": true}],
+      "evidence": ["image: postgres:17", "mvn -B -ntp -pl radio-api -am verify"]
+    },
+    {
+      "id": "migration-populated",
+      "workflow": ".github/workflows/java.yml",
+      "job": "migration-populated",
+      "profile": "pg17",
+      "steps": [{"modules": ["radio-persistence"], "am": true, "tests": "PopulatedMigrationPostgresTest,MigrationRollbackPostgresTest"}],
+      "evidence": ["image: postgres:17"]
+    },
+    {
+      "id": "manifest-compatibility",
+      "workflow": ".github/workflows/java.yml",
+      "job": "manifest-compatibility",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "PublicationManifestContractTest"}]
+    },
+    {
+      "id": "performance-thresholds",
+      "workflow": ".github/workflows/java.yml",
+      "job": "performance-thresholds",
+      "steps": [{"modules": ["radio-api"], "am": true, "tests": "DailySignalsTest#servesABoundedEditionCatalogLoadProfile"}]
+    },
+    {
+      "id": "authorization-matrix",
+      "workflow": ".github/workflows/security.yml",
+      "job": "authorization-matrix",
+      "steps": [{"modules": ["radio-edition", "radio-api"], "am": true,
+                 "tests": "ProducerPermissionsTest,ProducerAuthenticatorTest,ProducerEndpointAuthorizationTest"}]
+    },
+    {
+      "id": "upgrade-smoke",
+      "workflow": ".github/workflows/container.yml",
+      "job": "upgrade-smoke",
+      "profile": "pg17",
+      "fixtures": ["v0-state"],
+      "steps": [{"modules": ["radio-persistence"], "am": true,
+                 "tests": "V0ReleaseUpgradePostgresTest,PopulatedMigrationPostgresTest,LegacyMigrationPostgresTest"}],
+      "evidence": ["image: postgres:17", "tools/upgrade-smoke.py --prepare-state target/v0-upgrade"]
+    },
+    {
+      "id": "mutation",
+      "kind": "batch",
+      "tool": "pitest",
+      "workflow": ".github/workflows/nightly.yml",
+      "job": "editorial-mutation",
+      "module": "radio-editorial",
+      "mavenProfile": "mutation",
+      "evidence": ["mvn -B -ntp -f radio-editorial/pom.xml -Pmutation org.pitest:pitest-maven:mutationCoverage"]
+    },
+    {
+      "id": "audit-mutation",
+      "kind": "batch",
+      "tool": "pitest",
+      "workflow": ".github/workflows/nightly.yml",
+      "job": "editorial-mutation",
+      "module": "radio-api",
+      "mavenProfile": "audit-mutation",
+      "evidence": ["mvn -B -ntp -f radio-api/pom.xml -Paudit-mutation org.pitest:pitest-maven:mutationCoverage"]
+    }
+  ]
+}
