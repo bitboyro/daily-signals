@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Decision Lab repository runner for the Daily Signals Java build.
+#   ci/test-driver discover --revision SHA            inventory JSON on stdout, logs on stderr
+#   ci/test-driver execute --plan PLAN --result RESULT
+# See docs/operations/repository-runner.md.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "${DLAB_PYTHON:-python3}" -B "$here/dlab_runner/main.py" "$@"

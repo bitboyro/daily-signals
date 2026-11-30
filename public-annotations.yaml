@@ -66,6 +66,7 @@
   "contracts": "shared",
   "deploy": "deploy",
   "tools": "tooling",
+  "ci": "tooling",
   "docs": "documentation",
   "examples": "documentation",
   ".github": "ci"
@@ -1764,6 +1765,45 @@
     },
     {
      "id": "PLT-06",
+     "relation": "documents"
+    }
+   ],
+   "confidence": "high",
+   "provenance": "authored-review",
+   "introducedIn": null,
+   "retiredIn": null
+  },
+  {
+   "paths": [
+    "ci/*"
+   ],
+   "features": [
+    {
+     "id": "PLT-06",
+     "relation": "guards"
+    },
+    {
+     "id": "PLT-07",
+     "relation": "guards"
+    }
+   ],
+   "confidence": "high",
+   "provenance": "authored-review",
+   "introducedIn": null,
+   "retiredIn": null,
+   "note": "Decision Lab repository runner for the Java build (ci/test-driver)"
+  },
+  {
+   "paths": [
+    "docs/operations/repository-runner.md"
+   ],
+   "features": [
+    {
+     "id": "PLT-06",
+     "relation": "documents"
+    },
+    {
+     "id": "PLT-07",
      "relation": "documents"
     }
    ],
