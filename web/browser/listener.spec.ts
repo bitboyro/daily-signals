@@ -83,7 +83,11 @@ test('listener player supports documented keyboard controls', async ({ page }) =
   await page.keyboard.press('Space');
   expect(await page.evaluate(() => (window as Window & { keyboardPlayRequested?: boolean }).keyboardPlayRequested)).toBe(true);
   await page.keyboard.press('ArrowRight');
-  await expect.poll(position).toBeGreaterThan(0.9);
+  // currentTime can report the requested position before the browser finishes seeking.
+  await expect.poll(() => audio.evaluate((element) => ({
+    atEnd: element.currentTime > 0.9,
+    seeking: element.seeking,
+  }))).toEqual({ atEnd: true, seeking: false });
   await page.keyboard.press('ArrowLeft');
   await expect.poll(position).toBe(0);
   await page.keyboard.press('n');
